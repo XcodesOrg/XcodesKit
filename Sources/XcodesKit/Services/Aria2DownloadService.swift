@@ -15,17 +15,11 @@ public struct Aria2DownloadService: Sendable {
     ) -> AsyncThrowingStream<Progress, Error> {
         let process = Process()
         process.executableURL = aria2Path.url
-        process.arguments = [
-            "--header=Cookie: \(cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; "))",
-            "--max-connection-per-server=16",
-            "--split=16",
-            "--summary-interval=1",
-            "--stop-with-process=\(ProcessInfo.processInfo.processIdentifier)",
-            "--dir=\(destination.parent.string)",
-            "--out=\(destination.basename())",
-            "--human-readable=false",
-            url.absoluteString,
-        ]
+        process.arguments = Self.arguments(
+            cookieHeader: cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; "),
+            destination: destination,
+            url: url
+        )
 
         let state = UnauthorizedState()
         let runner = ProcessProgressStreamRunner(
@@ -59,6 +53,32 @@ public struct Aria2DownloadService: Sendable {
         )
 
         return runner.stream()
+    }
+
+    static func arguments(
+        cookieHeader: String,
+        destination: Path,
+        url: URL,
+        hostProcessID: Int32 = ProcessInfo.processInfo.processIdentifier
+    ) -> [String] {
+        // aria2c reads ~/.aria2/aria2.conf by default. Options such as enable-rpc
+        // or daemon can keep the process alive after the download finishes, which
+        // prevents ProcessProgressStreamRunner from completing the stream.
+        // Resume is enabled explicitly because the archive services use the .aria2
+        // sidecar to detect incomplete downloads.
+        [
+            "--no-conf",
+            "--continue=true",
+            "--header=Cookie: \(cookieHeader)",
+            "--max-connection-per-server=16",
+            "--split=16",
+            "--summary-interval=1",
+            "--stop-with-process=\(hostProcessID)",
+            "--dir=\(destination.parent.string)",
+            "--out=\(destination.basename())",
+            "--human-readable=false",
+            url.absoluteString,
+        ]
     }
 }
 
