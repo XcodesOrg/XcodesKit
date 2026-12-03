@@ -69,7 +69,14 @@ public struct ArchiveDownloadService: Sendable {
                 progressChanged(progress)
 
                 let result = try await task.value
-                try validateResponse(result.response)
+                do {
+                    try validateResponse(result.response)
+                } catch {
+                    // The rejected response is already saved at the archive's path. Remove it so a later run
+                    // doesn't find it and use it as the archive.
+                    try? removeItem(result.saveLocation)
+                    throw error
+                }
                 return result.saveLocation
             }
             try? removeItem(resumeDataPath.url)
