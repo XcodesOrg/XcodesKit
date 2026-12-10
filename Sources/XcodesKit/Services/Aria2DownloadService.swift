@@ -52,6 +52,9 @@ public struct Aria2DownloadService: Sendable {
             },
             successHandler: {
                 guard !state.isUnauthorized else {
+                    // aria2 saved the page Apple redirected to at the archive's path. Remove it so a later run
+                    // doesn't find it and use it as the archive.
+                    try? FileManager.default.removeItem(at: destination.url)
                     return unauthorizedError?() ?? XcodesKitError("Received 403: Unauthorized.")
                 }
                 return nil
