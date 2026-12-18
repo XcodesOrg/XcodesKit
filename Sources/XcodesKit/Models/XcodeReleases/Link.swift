@@ -10,6 +10,8 @@ import Foundation
 
 public struct Link: Codable, Sendable {
     public let url: URL
+    /// The download size in bytes, when provided by Xcode Releases.
+    public let size: Int64?
     public let sizeMB: Int?
     /// The platforms supported by this link, if applicable.
     public var architectures: [Architecture]?

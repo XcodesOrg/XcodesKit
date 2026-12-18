@@ -184,6 +184,7 @@ public struct XcodeListService: Sendable {
                 releaseNotesURL: release.links?.notes?.url,
                 sdks: release.sdks,
                 compilers: release.compilers,
+                fileSize: release.links?.download?.size,
                 architectures: release.architectures
             )
         }
